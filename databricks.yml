@@ -1,0 +1,165 @@
+# ============================================================
+# PROJETO FINAL - NASA EONET LAKEHOUSE
+# Databricks Asset Bundles
+# ============================================================
+
+bundle:
+  name: nasa_lakehouse_eonet
+
+# ============================================================
+# DEFINIÇÃO DOS RECURSOS
+# ============================================================
+
+resources:
+
+  jobs:
+
+    pipeline_nasa_eonet:
+
+      name: pipeline_nasa_eonet
+
+      max_concurrent_runs: 1
+
+      tasks:
+
+        # ====================================================
+        # FASE 1 - CAMADA BRONZE
+        # Extração NASA + Landing + Auto Loader
+        # Ano histórico: 2024
+        # ====================================================
+
+        - task_key: bronze_incendios
+
+          notebook_task:
+            notebook_path: ./notebooks/01_bronze_ingestao_nasa.ipynb
+
+            base_parameters:
+              categoria: "Incêndios florestais"
+              ano: "2024"
+              extrair: "sim"
+
+
+        - task_key: bronze_vulcoes
+
+          depends_on:
+            - task_key: bronze_incendios
+
+          notebook_task:
+            notebook_path: ./notebooks/01_bronze_ingestao_nasa.ipynb
+
+            base_parameters:
+              categoria: "Vulcões"
+              ano: "2024"
+              extrair: "sim"
+
+
+        - task_key: bronze_inundacoes
+
+          depends_on:
+            - task_key: bronze_vulcoes
+
+          notebook_task:
+            notebook_path: ./notebooks/01_bronze_ingestao_nasa.ipynb
+
+            base_parameters:
+              categoria: "Inundações"
+              ano: "2024"
+              extrair: "sim"
+
+
+        - task_key: bronze_deslizamentos
+
+          depends_on:
+            - task_key: bronze_inundacoes
+
+          notebook_task:
+            notebook_path: ./notebooks/01_bronze_ingestao_nasa.ipynb
+
+            base_parameters:
+              categoria: "Deslizamentos de terra"
+              ano: "2024"
+              extrair: "sim"
+
+
+        # ====================================================
+        # FASE 2 - CAMADA SILVER
+        # Transformação + Data Quality + MERGE
+        # ====================================================
+
+        - task_key: silver_incendios
+
+          depends_on:
+            - task_key: bronze_deslizamentos
+
+          notebook_task:
+            notebook_path: ./notebooks/02_silver_eventos.ipynb
+
+            base_parameters:
+              categoria: "Incêndios florestais"
+              ano: "2024"
+
+
+        - task_key: silver_vulcoes
+
+          depends_on:
+            - task_key: silver_incendios
+
+          notebook_task:
+            notebook_path: ./notebooks/02_silver_eventos.ipynb
+
+            base_parameters:
+              categoria: "Vulcões"
+              ano: "2024"
+
+
+        - task_key: silver_inundacoes
+
+          depends_on:
+            - task_key: silver_vulcoes
+
+          notebook_task:
+            notebook_path: ./notebooks/02_silver_eventos.ipynb
+
+            base_parameters:
+              categoria: "Inundações"
+              ano: "2024"
+
+
+        - task_key: silver_deslizamentos
+
+          depends_on:
+            - task_key: silver_inundacoes
+
+          notebook_task:
+            notebook_path: ./notebooks/02_silver_eventos.ipynb
+
+            base_parameters:
+              categoria: "Deslizamentos de terra"
+              ano: "2024"
+
+
+        # ====================================================
+        # FASE 3 - CAMADA GOLD
+        # Construção das tabelas analíticas
+        # ====================================================
+
+        - task_key: gold_eventos
+
+          depends_on:
+            - task_key: silver_deslizamentos
+
+          notebook_task:
+            notebook_path: ./notebooks/03_gold_eventos.ipynb
+
+
+# ============================================================
+# AMBIENTE DE DESENVOLVIMENTO
+# ============================================================
+
+targets:
+
+  dev:
+
+    mode: development
+
+    default: true
